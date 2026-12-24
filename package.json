@@ -9,13 +9,19 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:a11y": "playwright test"
+    "test:a11y": "playwright test",
+    "prepare:ocr": "node scripts/copy-ocr-assets.mjs",
+    "prebuild": "npm run prepare:ocr",
+    "predev": "npm run prepare:ocr"
   },
   "dependencies": {
     "@fontsource-variable/kripa": "^5.3.2",
+    "@tesseract.js-data/eng": "^1.0.0",
     "d3": "^7.9.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^6.0.1",
+    "tesseract.js-core": "^6.1.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
