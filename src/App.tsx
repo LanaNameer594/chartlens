@@ -5,6 +5,7 @@ import {
   extractSvgBarCharts,
   type ExtractedChart
 } from "./chartExtractor";
+import ChartAudit from "./ChartAudit";
 
 export default function App() {
   const [charts, setCharts] =
@@ -99,6 +100,7 @@ export default function App() {
           </table>
 
           <p>Values estimated from chart geometry.</p>
+          <ChartAudit chart={chart} />
         </section>
       ))}
     </main>
