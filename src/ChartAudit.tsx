@@ -3,6 +3,7 @@ import {
   auditChart,
   type ChartComparison
 } from "./chartAuditor";
+import BaselineComparison from "./BaselineComparison";
 
 interface ChartAuditProps {
   chart: ExtractedChart;
@@ -262,6 +263,10 @@ export default function ChartAudit({
 
           <RecoveredValues chart={chart} />
         </details>
+      )}
+      
+      {hasFindings && chart.axisMin > 0 && (
+        <BaselineComparison chart={chart} />
       )}
 
     </div>

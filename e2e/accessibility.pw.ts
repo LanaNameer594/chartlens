@@ -208,43 +208,51 @@ for (const mode of scenarios) {
    ========================================= */
 
 test("supports keyboard-only navigation", async ({ page }) => {
-  await mockChrome(page, "success");
+    await mockChrome(page, "success");
 
-  await page.goto("/");
+    await page.goto("/");
 
-  const scanButton = page.getByRole("button", {
-    name: "Scan page"
-  });
+    const scanButton = page.getByRole("button", {
+        name: "Scan page"
+    });
 
-  await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
 
-  await expect(scanButton).toBeFocused();
+    await expect(scanButton).toBeFocused();
 
-  await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
 
-  await expect(
-    page.getByText("2 charts found", {
-      exact: true
-    })
-  ).toBeVisible();
+    await expect(
+        page.getByText("2 charts found", {
+        exact: true
+        })
+    ).toBeVisible();
 
-  await expect(scanButton).toBeFocused();
+    await expect(scanButton).toBeFocused();
 
-  await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
 
-  const disclosure = page.locator(
-    ".recovered-details summary"
-  );
+    await expect(
+        page.getByRole("button", {
+            name: "View zero-baseline chart"
+        })
+    ).toBeFocused();
 
-  await expect(disclosure).toBeFocused();
+    await page.keyboard.press("Tab");
 
-  await page.keyboard.press("Space");
+    const disclosure = page.locator(
+        ".recovered-details summary"
+    );
 
-  await expect(
-    page.getByRole("table", {
-      name: "Recovered values (estimated)"
-    })
-  ).toBeVisible();
+    await expect(disclosure).toBeFocused();
+
+    await page.keyboard.press("Space");
+
+    await expect(
+        page.getByRole("table", {
+        name: "Recovered values (estimated)"
+        })
+    ).toBeVisible();
 });
 
 /* =========================================
@@ -252,31 +260,72 @@ test("supports keyboard-only navigation", async ({ page }) => {
    ========================================= */
 
 test("reflows at a 320px viewport", async ({ page }) => {
-  await page.setViewportSize({
-    width: 320,
-    height: 700
-  });
+    await page.setViewportSize({
+        width: 320,
+        height: 700
+    });
 
-  await mockChrome(page, "success");
+    await mockChrome(page, "success");
 
-  await page.goto("/");
+    await page.goto("/");
 
-  await page.getByRole("button", {
-    name: "Scan page"
-  }).click();
+    await page.getByRole("button", {
+        name: "Scan page"
+    }).click();
 
-  await expect(
-    page.getByText("2 charts found", {
-      exact: true
-    })
-  ).toBeVisible();
+    await expect(
+        page.getByText("2 charts found", {
+        exact: true
+        })
+    ).toBeVisible();
 
-  const overflow = await page.evaluate(() => {
-    return (
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth
-    );
-  });
+    const overflow = await page.evaluate(() => {
+        return (
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth
+        );
+    });
 
-  expect(overflow).toBeLessThanOrEqual(1);
+    expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test("opens and closes a zero-baseline reconstruction",
+    async ({ page }) => {
+
+        await mockChrome(page, "success");
+
+        await page.goto("/");
+
+        await page.getByRole("button", {
+            name: "Scan page"
+        }).click();
+
+        const viewButton = page.getByRole("button", {
+            name: "View zero-baseline chart"
+        });
+
+        await expect(viewButton).toHaveCount(1);
+
+        await viewButton.click();
+
+        const reconstruction = page.getByRole("img", {
+            name: /Zero-baseline reconstruction/
+        });
+
+        await expect(reconstruction).toBeVisible();
+
+        await expect(
+            page.getByText("Vertical axis: 0–105", {
+                exact: true
+            })
+        ).toBeVisible();
+
+        await checkAccessibility(page);
+
+        await page.getByRole("button", {
+            name: "Hide zero-baseline chart"
+        }).click();
+
+        await expect(reconstruction).not.toBeVisible();
+    }
+);
