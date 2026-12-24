@@ -53,3 +53,34 @@ section h3 {
   margin-top: 0;
   font-size: 15px;
 }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+th {
+  background: #f1f5f9;
+  font-weight: 600;
+  color: #475569;
+}
+
+td:last-child {
+  font-weight: 600;
+  color: #0f766e;
+  font-variant-numeric: tabular-nums;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

@@ -2,32 +2,107 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>ChartLens Test Page</title>
+  <title>ChartLens Test Laboratory</title>
+
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      padding: 30px;
+      background: #f8fafc;
+    }
+
+    .charts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    article {
+      background: white;
+      padding: 20px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+  </style>
 </head>
+
 <body>
 
-  <h1>Annual Revenue</h1>
+  <h1>ChartLens Test Laboratory</h1>
+  <p>Both charts represent the same underlying values.</p>
 
-  <svg width="400" height="250"
-       viewBox="0 0 400 250">
+  <div class="charts">
 
-    <text x="15" y="205">95</text>
-    <text x="15" y="125">100</text>
-    <text x="15" y="45">105</text>
+    <article>
+      <h2>Truncated axis</h2>
 
-    <line x1="50" y1="40" x2="50" y2="200"
-          stroke="black" />
+      <svg width="340" height="250"
+           viewBox="0 0 340 250">
 
-    <rect x="100" y="120" width="80"
-          height="80" fill="#94a3b8" />
+        <title>Revenue — Truncated Axis</title>
 
-    <rect x="230" y="40" width="80"
-          height="160" fill="#0f766e" />
+        <g text-anchor="end" dominant-baseline="middle">
+          <text x="40" y="200">95</text>
+          <text x="40" y="120">100</text>
+          <text x="40" y="40">105</text>
+        </g>
 
-    <text x="125" y="225">2025</text>
-    <text x="255" y="225">2026</text>
+        <line x1="50" y1="40" x2="50" y2="200"
+              stroke="black"/>
 
-  </svg>
+        <line x1="50" y1="200" x2="320" y2="200"
+              stroke="black"/>
+
+        <rect x="90" y="120" width="65"
+              height="80" fill="#94a3b8"/>
+
+        <rect x="220" y="40" width="65"
+              height="160" fill="#0f766e"/>
+
+        <g text-anchor="middle">
+          <text x="122.5" y="225">2025</text>
+          <text x="252.5" y="225">2026</text>
+        </g>
+
+      </svg>
+    </article>
+
+    <article>
+      <h2>Zero baseline</h2>
+
+      <svg width="340" height="250"
+           viewBox="0 0 340 250">
+
+        <title>Revenue — Zero Baseline</title>
+
+        <g text-anchor="end" dominant-baseline="middle">
+          <text x="40" y="200">0</text>
+          <text x="40" y="150">50</text>
+          <text x="40" y="100">100</text>
+          <text x="40" y="50">150</text>
+        </g>
+
+        <line x1="50" y1="50" x2="50" y2="200"
+              stroke="black"/>
+
+        <line x1="50" y1="200" x2="320" y2="200"
+              stroke="black"/>
+
+        <rect x="90" y="100" width="65"
+              height="100" fill="#94a3b8"/>
+
+        <rect x="220" y="95" width="65"
+              height="105" fill="#0f766e"/>
+
+        <g text-anchor="middle">
+          <text x="122.5" y="225">2025</text>
+          <text x="252.5" y="225">2026</text>
+        </g>
+
+      </svg>
+    </article>
+
+  </div>
 
 </body>
 </html>

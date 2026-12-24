@@ -1,18 +1,24 @@
 /// <reference types="chrome" />
 
 import { useState } from "react";
-
-type ChartCandidate = {
-  labels: string[];
-  markCount: number;
-};
+import {
+  extractSvgBarCharts,
+  type ExtractedChart
+} from "./chartExtractor";
 
 export default function App() {
-  const [charts, setCharts] = useState<ChartCandidate[]>([]);
-  const [status, setStatus] = useState("Ready to scan");
+  const [charts, setCharts] =
+    useState<ExtractedChart[]>([]);
+
+  const [status, setStatus] =
+    useState("Ready to scan");
+
+  const [scanning, setScanning] =
+    useState(false);
 
   async function scanPage() {
-    setStatus("Scanning...");
+    setScanning(true);
+    setStatus("Analyzing charts...");
     setCharts([]);
 
     try {
@@ -27,38 +33,27 @@ export default function App() {
 
       const results = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-
-        func: () => {
-          return Array.from(document.querySelectorAll("svg"))
-            .map(svg => {
-              const labels = Array.from(
-                svg.querySelectorAll("text")
-              )
-                .map(node => node.textContent?.trim() || "")
-                .filter(Boolean);
-
-              const markCount = svg.querySelectorAll(
-                "rect, line, circle, path, polygon"
-              ).length;
-
-              return { labels, markCount };
-            })
-            .filter(chart =>
-              chart.labels.length >= 2 &&
-              chart.markCount >= 2
-            );
-        }
+        func: extractSvgBarCharts
       });
 
       const detected = results[0]?.result ?? [];
 
       setCharts(detected);
-      setStatus(`${detected.length} potential charts detected`);
+
+      setStatus(
+        detected.length === 0
+          ? "No supported charts found."
+          : `${detected.length} charts successfully extracted.`
+      );
 
     } catch (error) {
       setStatus(
-        error instanceof Error ? error.message : "Scan failed."
+        error instanceof Error
+          ? error.message
+          : "Scan failed."
       );
+    } finally {
+      setScanning(false);
     }
   }
 
@@ -67,17 +62,43 @@ export default function App() {
       <h1>ChartLens</h1>
       <p>Understand what the data is really showing.</p>
 
-      <button onClick={scanPage}>
-        Scan this page
+      <button onClick={scanPage} disabled={scanning}>
+        {scanning ? "Analyzing..." : "Scan this page"}
       </button>
 
-      <p>{status}</p>
+      <p role="status">{status}</p>
 
       {charts.map((chart, index) => (
         <section key={index}>
-          <h3>Chart {index + 1}</h3>
-          <p>Labels: {chart.labels.join(", ")}</p>
-          <p>Graphical elements: {chart.markCount}</p>
+          <h3>{chart.title}</h3>
+
+          <p>
+            Chart type: {chart.type}
+          </p>
+
+          <p>
+            Axis range: {chart.axisMin} – {chart.axisMax}
+          </p>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Recovered value</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {chart.data.map((point, i) => (
+                <tr key={i}>
+                  <td>{point.label}</td>
+                  <td>{point.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <p>Values estimated from chart geometry.</p>
         </section>
       ))}
     </main>
