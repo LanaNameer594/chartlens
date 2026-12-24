@@ -103,6 +103,77 @@ export async function inspectCapturedImage(
         ocr.words
     );
 
+    const insufficientAxisLabels =
+        result.charts.length === 0 &&
+        result.rejected.some((reason) =>
+            reason.includes(
+                "Insufficient recognized axis labels"
+            )
+        );
+
+    const hasInferredBaseline = result.charts.some(
+        (estimate) =>
+            estimate.calibration.baselineSource === "inferred"
+    );
+
+    if (insufficientAxisLabels || hasInferredBaseline) {
+        console.log(
+            "[ChartLens Inspection] Attempting targeted axis OCR."
+        );
+
+        try {
+            const recoveredWords = await recoverAxisLabels(
+                canvas,
+                bars,
+                ocr.words
+            );
+
+            const retry = reconstructImageCharts(
+                bars,
+                recoveredWords
+            );
+
+            const originalConfirmed = result.charts.filter(
+                (estimate) =>
+                    estimate.calibration.baselineSource ===
+                    "recognized"
+            ).length;
+
+            const retryConfirmed = retry.charts.filter(
+                (estimate) =>
+                    estimate.calibration.baselineSource ===
+                    "recognized"
+            ).length;
+
+            const improved =
+                retry.charts.length >= result.charts.length &&
+                retryConfirmed >= originalConfirmed &&
+                (
+                    retry.charts.length > result.charts.length ||
+                    retryConfirmed > originalConfirmed
+                );
+
+            if (result.charts.length === 0 || improved) {
+                result = retry;
+            }
+
+            console.log(
+                "[ChartLens Inspection] Axis recovery result",
+                {
+                    improved,
+                    originalConfirmed,
+                    retryConfirmed,
+                    rejectionReasons: retry.rejected
+                }
+            );
+        } catch (error) {
+            console.warn(
+                "[ChartLens Inspection] Targeted axis OCR failed:",
+                error
+            );
+        }
+    }
+
     if (
         result.charts.length === 0 &&
         result.rejected.some((reason) =>

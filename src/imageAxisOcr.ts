@@ -59,18 +59,31 @@ export async function recoverAxisLabels(
         anchor.bbox.y1 - anchor.bbox.y0
     );
 
-    // Keep the crop narrow to exclude graphical elements.
+    // Identify numerical labels belonging to the same axis.
+    const columnAnchors = anchors.filter((word) =>
+        Math.abs(
+            word.bbox.x1 - anchor.bbox.x1
+        ) <= Math.max(3, glyphHeight * 0.5)
+    );
+
+    // Calculate crop boundaries using the entire
+    // recognized numerical column.
     const left = Math.max(
         0,
         Math.floor(
-            anchor.bbox.x0 -
-            Math.max(10, glyphHeight * 1.5)
+            Math.min(
+                ...columnAnchors.map((word) => word.bbox.x0)
+            ) - Math.max(10, glyphHeight * 1.5)
         )
     );
 
     const right = Math.min(
         firstBarX,
-        Math.ceil(anchor.bbox.x1) + 1
+        Math.ceil(
+            Math.max(
+                ...columnAnchors.map((word) => word.bbox.x1)
+            )
+        ) + 1
     );
 
     const bottom = Math.min(

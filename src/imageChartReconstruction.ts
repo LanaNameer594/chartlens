@@ -235,6 +235,145 @@ function calibrateAxis(ticks: AxisTick[]): AxisFit | null {
     };
 }
 
+function findChartTitle(
+    bars: DetectedBar[],
+    ticks: AxisTick[],
+    words: OcrWord[],
+    nextAxis: number
+): string | null {
+    const firstBar = bars[0];
+    const lastBar = bars[bars.length - 1];
+
+    const typicalWidth = median(
+        bars.map((bar) => bar.width)
+    );
+
+    const tickHeight = median(
+        ticks.map((tick) => wordHeight(tick.word))
+    );
+
+    const axisRight = median(
+        ticks.map((tick) => tick.word.bbox.x1)
+    );
+
+    const plotTop = Math.min(
+        ...bars.map((bar) => bar.y),
+        ...ticks.map((tick) => tick.word.bbox.y0)
+    );
+
+    const left = axisRight - typicalWidth * 0.5;
+
+    const right = Math.min(
+        nextAxis,
+        lastBar.x + lastBar.width + typicalWidth
+    );
+
+    const chartCenter =
+        (firstBar.centerX + lastBar.centerX) / 2;
+
+    const maximumGap = Math.max(
+        32,
+        tickHeight * 8
+    );
+
+    const candidates = words.filter((word) =>
+        word.bbox.y1 < plotTop &&
+        plotTop - word.bbox.y1 <= maximumGap &&
+        word.bbox.x1 >= left &&
+        word.bbox.x0 <= right
+    );
+
+    if (candidates.length === 0) {
+        return null;
+    }
+
+    candidates.sort(
+        (a, b) => a.centerY - b.centerY
+    );
+
+    const rows: OcrWord[][] = [];
+
+    for (const word of candidates) {
+        const row = rows[rows.length - 1];
+
+        if (
+            row &&
+            Math.abs(
+                row[0].centerY - word.centerY
+            ) <= Math.max(
+                3,
+                wordHeight(word) * 0.45
+            )
+        ) {
+            row.push(word);
+        } else {
+            rows.push([word]);
+        }
+    }
+
+    const possibleTitles: string[] = [];
+
+    for (const row of rows) {
+        if (
+            row.some((word) =>
+                word.confidence < 85 ||
+                word.bbox.x0 < left ||
+                word.bbox.x1 > right
+            )
+        ) {
+            continue;
+        }
+
+        const titleHeight = median(
+            row.map((word) => wordHeight(word))
+        );
+
+        if (titleHeight < tickHeight * 1.15) {
+            continue;
+        }
+
+        const rowLeft = Math.min(
+            ...row.map((word) => word.bbox.x0)
+        );
+
+        const rowRight = Math.max(
+            ...row.map((word) => word.bbox.x1)
+        );
+
+        const rowCenter =
+            (rowLeft + rowRight) / 2;
+
+        if (
+            Math.abs(rowCenter - chartCenter) >
+            Math.max(
+                typicalWidth,
+                (right - left) * 0.2
+            )
+        ) {
+            continue;
+        }
+
+        const title = [...row]
+            .sort((a, b) => a.centerX - b.centerX)
+            .map((word) => word.text)
+            .join(" ")
+            .trim();
+
+        if (
+            title.length >= 4 &&
+            title.length <= 120 &&
+            /\p{L}/u.test(title)
+        ) {
+            possibleTitles.push(title);
+        }
+    }
+
+    // Avoid assigning ambiguous or competing titles.
+    return possibleTitles.length === 1
+        ? possibleTitles[0]
+        : null;
+}
+
 // Match a single category label underneath a bar.
 function findCategoryLabel(
     bar: DetectedBar,
@@ -477,8 +616,15 @@ export function reconstructImageCharts(
             pixelHeight: bar.height,
         }));
 
+        const recognizedTitle = findChartTitle(
+            chartBars,
+            columns[i],
+            words,
+            nextAxis
+        );
+
         const chart: ExtractedChart = {
-            title: `Image chart ${i + 1}`,
+            title: recognizedTitle ?? `Image chart ${i + 1}`,
             type: "bar",
             axisMin,
             axisMax: fit.axisMax,
