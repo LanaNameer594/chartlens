@@ -4,11 +4,11 @@ A Chrome extension for detecting misleading bar charts,
 recovering underlying data values, and visualizing the
 impact of truncated vertical axes.
 
-## Overview
+## Motivation
 
-Bar charts with nonzero baselines can exaggerate differences
-between data values and influence how viewers interpret
-information.
+ChartLens grew out of my frustration with misleading data visualizations in online articles. Whether intentional or accidental, visual distortions can significantly influence how readers interpret data. I wanted to build a tool that helps people look beyond a chart's appearance, critically evaluate its presentation, and better understand the numbers behind it.
+
+## Overview
 
 ChartLens helps users critically evaluate these visualizations
 by reconstructing chart data, identifying potentially misleading
@@ -220,6 +220,3 @@ npm run test:a11y
 - Benchmark results reflect a limited synthetic dataset
   and should not be generalized to all real-world charts.
 
-## Motivation
-
-ChartLens grew out of my frustration with misleading data visualizations in online articles. Whether intentional or accidental, visual distortions can significantly influence how readers interpret data. I wanted to build a tool that helps people look beyond a chart's appearance, critically evaluate its presentation, and better understand the numbers behind it.
