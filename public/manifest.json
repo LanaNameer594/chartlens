@@ -5,7 +5,7 @@
     }, 
     "manifest_version": 3,
     "name": "ChartLens",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "description": "Inspect, understand and audit data visualizations on the web.",
     "permissions": ["activeTab", "scripting"],
     "action": {
