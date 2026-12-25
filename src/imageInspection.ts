@@ -14,7 +14,10 @@ import type {
 } from "./imageChartReconstruction";
 
 export async function inspectCapturedImage(
-    captured: CapturedPageImage
+    captured: CapturedPageImage,
+    onBarsDetected?: (
+        bars: ReturnType<typeof detectBarCandidates>
+    ) => void
 ): Promise<ImageReconstructionResult> {
     console.info("[ChartLens Inspection] Selected image", {
         label: captured.label,
@@ -52,6 +55,7 @@ export async function inspectCapturedImage(
        ========================================= */
 
     const bars = detectBarCandidates(imageData);
+    onBarsDetected?.(bars);
 
     console.info(
         `[ChartLens Inspection] Detected ${bars.length} bars.`

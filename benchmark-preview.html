@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    />
+
+    <title>ChartLens Benchmark Preview</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 32px;
+            font-family: Arial, sans-serif;
+            color: #232c33;
+            background: #ffffff;
+        }
+
+        main {
+            max-width: 1200px;
+            margin-inline: auto;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        select {
+            width: 100%;
+            max-width: 640px;
+            padding: 12px;
+            font: inherit;
+            color: inherit;
+        }
+
+        :focus-visible {
+            outline: 3px solid #237f79;
+            outline-offset: 4px;
+        }
+
+        #preview {
+            margin-block: 24px;
+            overflow: auto;
+        }
+
+        #preview img,
+        #preview svg {
+            display: block;
+        }
+
+        pre {
+            padding: 16px;
+            background: #f5f6f8;
+            overflow: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>ChartLens Benchmark Preview</h1>
+
+        <p>
+            Inspect generated charts and their known ground truth.
+        </p>
+
+        <label for="case-select">
+            Benchmark case
+        </label>
+
+        <select id="case-select"></select>
+
+        <p id="status" role="status"></p>
+
+        <div id="preview"></div>
+
+        <h2>Ground truth</h2>
+
+        <pre id="ground-truth"></pre>
+    </main>
+
+    <script
+        type="module"
+        src="/src/benchmark/preview.ts"
+    ></script>
+</body>
+</html>

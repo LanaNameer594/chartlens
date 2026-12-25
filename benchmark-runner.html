@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+        />
+
+        <title>ChartLens Benchmark Runner</title>
+
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                background: #fafafa;
+                color: #232c33;
+                font-family: system-ui, sans-serif;
+            }
+
+            header {
+                background: #dadff7;
+                padding: 28px 32px;
+            }
+
+            h1 {
+                margin: 0;
+                font-size: 28px;
+            }
+
+            main {
+                max-width: 1100px;
+                margin: 0 auto;
+                padding: 28px 24px;
+            }
+
+            .controls {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 20px;
+                align-items: end;
+            }
+
+            label {
+                display: grid;
+                gap: 8px;
+                font-weight: 600;
+            }
+
+            select,
+            button {
+                font: inherit;
+                padding: 12px 18px;
+                border-radius: 6px;
+            }
+
+            select {
+                border: 1px solid #59616a;
+                background: white;
+                color: #232c33;
+            }
+
+            button {
+                border: 1px solid #232c33;
+                background: #232c33;
+                color: white;
+                cursor: pointer;
+            }
+
+            button:disabled {
+                opacity: 0.45;
+                cursor: default;
+            }
+
+            :focus-visible {
+                outline: 3px solid #5a9367;
+                outline-offset: 4px;
+            }
+
+            progress {
+                width: 100%;
+                height: 18px;
+                accent-color: #5a9367;
+            }
+
+            #status {
+                min-height: 24px;
+                margin-top: 24px;
+            }
+
+            #results {
+                padding: 20px;
+                background: white;
+                border: 1px solid #d1d5db;
+                min-height: 200px;
+                overflow: auto;
+                font-size: 13px;
+                line-height: 1.7;
+            }
+
+            #chart-host {
+                overflow: auto;
+                margin-top: 24px;
+            }
+
+            #chart-host svg {
+                display: block;
+                max-width: none;
+                flex-shrink: 0;
+            }
+        </style>
+    </head>
+
+    <body>
+        <header>
+            <h1>ChartLens Benchmark Runner</h1>
+        </header>
+
+        <main>
+            <div class="controls">
+                <label for="split">
+                    Dataset
+
+                    <select id="split">
+                        <option value="development">
+                            Development
+                        </option>
+
+                        <option value="holdout">
+                            Holdout
+                        </option>
+                    </select>
+                </label>
+
+                <label for="mode">
+                    Analysis mode
+
+                    <select id="mode">
+                        <option value="all">
+                            All charts
+                        </option>
+
+                        <option value="image">
+                            Image inspection
+                        </option>
+
+                        <option value="svg">
+                            SVG extraction
+                        </option>
+                    </select>
+                </label>
+
+                <button id="run" type="button">
+                    Run benchmark
+                </button>
+
+                <button id="export" type="button" disabled>
+                    Export JSON
+                </button>
+            </div>
+
+            <p id="status" role="status">
+                Ready to evaluate.
+            </p>
+
+            <progress
+                id="progress"
+                value="0"
+                max="1"
+                aria-label="Benchmark progress"
+            ></progress>
+
+            <h2>Results</h2>
+
+            <pre id="results">No results yet.</pre>
+
+            <div id="chart-host"></div>
+        </main>
+
+        <script
+            type="module"
+            src="/src/benchmark/runnerPage.ts"
+        ></script>
+    </body>
+</html>
