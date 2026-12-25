@@ -13,6 +13,10 @@ import type {
     ImageReconstructionResult
 } from "./imageChartReconstruction";
 
+import {
+    recoverCategoryLabels
+} from "./imageCategoryOcr";
+
 export async function inspectCapturedImage(
     captured: CapturedPageImage,
     onBarsDetected?: (
@@ -102,111 +106,146 @@ export async function inspectCapturedImage(
        Numerical reconstruction
        ========================================= */
 
+    let activeWords = ocr.words;
+
     let result = reconstructImageCharts(
         bars,
-        ocr.words
+        activeWords
     );
 
-    const insufficientAxisLabels =
-        result.charts.length === 0 &&
-        result.rejected.some((reason) =>
-            reason.includes(
-                "Insufficient recognized axis labels"
-            )
-        );
+    let categoryAttempted = false;
+    let axisAttempted = false;
 
-    const hasInferredBaseline = result.charts.some(
-        (estimate) =>
-            estimate.calibration.baselineSource === "inferred"
-    );
-
-    if (insufficientAxisLabels || hasInferredBaseline) {
-        console.log(
-            "[ChartLens Inspection] Attempting targeted axis OCR."
-        );
-
-        try {
-            const recoveredWords = await recoverAxisLabels(
-                canvas,
-                bars,
-                ocr.words
+    // Permit at most one targeted category pass
+    // and one targeted numerical-axis pass.
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const needsCategoryRecovery =
+            result.rejected.some(reason =>
+                reason.includes(
+                    "Category labels could not be matched uniquely"
+                )
             );
 
-            const retry = reconstructImageCharts(
-                bars,
-                recoveredWords
+        const needsAxisRecovery = result.rejected.some(
+            reason =>
+                [
+                    "Insufficient recognized axis labels",
+                    "Baseline is outside the supported tick range",
+                    "Baseline could not be reliably calibrated",
+                    "Bar geometry exceeds the calibrated axis range"
+                ].some(message => reason.includes(message))
+        );
+
+        const hasInferredBaseline = result.charts.some(
+            estimate =>
+                estimate.calibration.baselineSource ===
+                    "inferred"
+        );
+
+        let recoveredWords: typeof activeWords;
+
+        let recoveryType: string;
+
+        if (
+            needsCategoryRecovery &&
+            !categoryAttempted
+        ) {
+            categoryAttempted = true;
+
+            recoveryType = "category";
+
+            console.info(
+                "[ChartLens Inspection] Attempting targeted category OCR."
             );
 
-            const originalConfirmed = result.charts.filter(
-                (estimate) =>
-                    estimate.calibration.baselineSource ===
-                    "recognized"
-            ).length;
-
-            const retryConfirmed = retry.charts.filter(
-                (estimate) =>
-                    estimate.calibration.baselineSource ===
-                    "recognized"
-            ).length;
-
-            const improved =
-                retry.charts.length >= result.charts.length &&
-                retryConfirmed >= originalConfirmed &&
-                (
-                    retry.charts.length > result.charts.length ||
-                    retryConfirmed > originalConfirmed
+            try {
+                recoveredWords = await recoverCategoryLabels(
+                    canvas,
+                    bars,
+                    activeWords
+                );
+            } catch (error) {
+                console.warn(
+                    "[ChartLens Inspection] Category OCR failed:",
+                    error
                 );
 
-            if (result.charts.length === 0 || improved) {
-                result = retry;
+                continue;
             }
-
-            console.log(
-                "[ChartLens Inspection] Axis recovery result",
-                {
-                    improved,
-                    originalConfirmed,
-                    retryConfirmed,
-                    rejectionReasons: retry.rejected
-                }
-            );
-        } catch (error) {
-            console.warn(
-                "[ChartLens Inspection] Targeted axis OCR failed:",
-                error
-            );
-        }
-    }
-
-    if (
-        result.charts.length === 0 &&
-        result.rejected.some((reason) =>
-            reason.includes(
-                "Insufficient recognized axis labels"
+        } else if (
+            !axisAttempted &&
+            (
+                needsAxisRecovery ||
+                hasInferredBaseline
             )
-        )
-    ) {
-        console.log(
-            "[ChartLens Inspection] Attempting targeted axis OCR."
+        ) {
+            axisAttempted = true;
+
+            recoveryType = "axis";
+
+            console.info(
+                "[ChartLens Inspection] Attempting targeted axis OCR."
+            );
+
+            try {
+                recoveredWords = await recoverAxisLabels(
+                    canvas,
+                    bars,
+                    activeWords
+                );
+            } catch (error) {
+                console.warn(
+                    "[ChartLens Inspection] Axis OCR failed:",
+                    error
+                );
+
+                continue;
+            }
+        } else {
+            break;
+        }
+
+        const retry = reconstructImageCharts(
+            bars,
+            recoveredWords
         );
 
-        try {
-            const recoveredWords = await recoverAxisLabels(
-                canvas,
-                bars,
-                ocr.words
+        const originalConfirmed = result.charts.filter(
+            estimate =>
+                estimate.calibration.baselineSource ===
+                    "recognized"
+        ).length;
+
+        const retryConfirmed = retry.charts.filter(
+            estimate =>
+                estimate.calibration.baselineSource ===
+                    "recognized"
+        ).length;
+
+        const improved =
+            retry.charts.length >= result.charts.length &&
+            retryConfirmed >= originalConfirmed &&
+            (
+                retry.charts.length > result.charts.length ||
+                retryConfirmed > originalConfirmed
             );
 
-            result = reconstructImageCharts(
-                bars,
-                recoveredWords
-            );
-        } catch (error) {
-            console.warn(
-                "[ChartLens Inspection] Targeted axis OCR failed:",
-                error
-            );
+        if (result.charts.length === 0 || improved) {
+            activeWords = recoveredWords;
+            result = retry;
         }
+
+        console.info(
+            "[ChartLens Inspection] Recovery result",
+            {
+                recoveryType,
+                improved,
+                reconstructedCharts: retry.charts.length,
+                originalConfirmed,
+                retryConfirmed,
+                rejectionReasons: retry.rejected
+            }
+        );
     }
 
     console.info(

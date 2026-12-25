@@ -374,31 +374,40 @@ function findChartTitle(
         : null;
 }
 
+export function matchesCategoryWord(
+    bar: DetectedBar,
+    word: OcrWord
+): boolean {
+    const horizontalDistance =
+        Math.abs(word.centerX - bar.centerX);
+
+    const verticalDistance =
+        word.centerY - bar.bottomY;
+
+    return (
+        word.confidence >= MIN_OCR_CONFIDENCE &&
+        horizontalDistance <= bar.width * 0.65 &&
+        word.bbox.y0 >= bar.bottomY - 2 &&
+        verticalDistance > 0 &&
+        verticalDistance <= Math.max(
+            12,
+            wordHeight(word) * 3
+        )
+    );
+}
+
 // Match a single category label underneath a bar.
 function findCategoryLabel(
     bar: DetectedBar,
     words: OcrWord[]
 ): string | null {
-    const matches = words.filter((word) => {
-        const horizontalDistance =
-            Math.abs(word.centerX - bar.centerX);
+    const matches = words.filter(
+        word => matchesCategoryWord(bar, word)
+    );
 
-        const verticalDistance =
-            word.centerY - bar.bottomY;
-
-        return (
-            word.confidence >= MIN_OCR_CONFIDENCE &&
-            horizontalDistance <= bar.width * 0.65 &&
-            word.bbox.y0 >= bar.bottomY - 2 &&
-            verticalDistance > 0 &&
-            verticalDistance <= Math.max(
-                12,
-                wordHeight(word) * 3
-            )
-        );
-    });
-
-    return matches.length === 1 ? matches[0].text : null;
+    return matches.length === 1
+        ? matches[0].text
+        : null;
 }
 
 // Limit numerical precision according to pixel resolution.
@@ -525,6 +534,25 @@ export function reconstructImageCharts(
             (fit.lowestValue - rawBaseline) /
             fit.tickStep
         );
+        
+        console.info("[Image Calibration] Baseline", {
+            axisMax: fit.axisMax,
+            lowestRecognizedTick: fit.lowestValue,
+            tickStep: fit.tickStep,
+            unitsPerPixel: fit.unitsPerPixel,
+            baselineY,
+            rawBaseline,
+            stepsBelow
+        });
+
+        console.table(
+            columns[i].map(tick => ({
+                value: tick.value,
+                text: tick.word.text,
+                confidence: tick.word.confidence,
+                centerY: tick.word.centerY
+            }))
+        );
 
         // Allow one missing bottom tick, but no further
         // extrapolation.
@@ -594,6 +622,15 @@ export function reconstructImageCharts(
                 value >
                 fit.axisMax +
                 fit.unitsPerPixel * fit.pixelTolerance
+        );
+
+        console.table(
+            chartBars.map((bar, index) => ({
+                label: labels[index],
+                barHeight: bar.height,
+                estimatedValue: estimatedValues[index],
+                calibratedAxisMax: fit.axisMax
+            }))
         );
 
         if (exceedsAxis) {

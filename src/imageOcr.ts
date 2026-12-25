@@ -80,7 +80,10 @@ function getOcrAssetBase(): URL {
 export async function recognizeChartImage(
     image: Blob | HTMLCanvasElement,
     onProgress?: (progress: OcrProgress) => void, 
-    options: { numericOnly?: boolean } = {}
+    options: {
+        numericOnly?: boolean;
+        singleLine?: boolean;
+    } = {}
 ): Promise<OcrResult> {
     const assetBase = getOcrAssetBase();
 
@@ -183,7 +186,9 @@ export async function recognizeChartImage(
                 worker.setParameters({
                     tessedit_pageseg_mode: options.numericOnly
                         ? PSM.SINGLE_BLOCK
-                        : PSM.SPARSE_TEXT,
+                        : options.singleLine
+                            ? PSM.SINGLE_LINE
+                            : PSM.SPARSE_TEXT,
 
                     tessedit_char_whitelist: options.numericOnly
                         ? "0123456789.,-"
