@@ -219,3 +219,7 @@ npm run test:a11y
   successful recovery.
 - Benchmark results reflect a limited synthetic dataset
   and should not be generalized to all real-world charts.
+
+## Motivation
+
+ChartLens grew out of my frustration with misleading data visualizations in online articles. Whether intentional or accidental, visual distortions can significantly influence how readers interpret data. I wanted to build a tool that helps people look beyond a chart's appearance, critically evaluate its presentation, and better understand the numbers behind it.
